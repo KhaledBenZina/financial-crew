@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "financial-crew"
+version = "0.1.0"
+description = "A team of LLM agents operating as a qualified US hedge fund using CrewAI"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "crewai[tools]>=0.108,<1.0",
+    "chromadb>=0.5",
+    "yfinance>=0.2.40",
+    "edgartools>=3.0",
+    "fredapi>=0.5",
+    "pandas>=2.0",
+    "pandas-ta>=0.3.14b1",
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "pydantic>=2.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff",
+    "ipykernel",
+]
+
+[project.scripts]
+financial-crew = "financial_crew.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

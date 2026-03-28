@@ -1,0 +1,7 @@
+date,ticker,action,shares,price,total_cost,fee,rationale
+2026-03-28 21:11,VWO,BUY,54,52.49,2834.46,1.0,Initiate 15% allocation to diversified EM ETF for regional diversification.
+2026-03-28 21:11,AAPL,BUY,3,248.8,746.4,1.0,Scaled down to 3 shares to comply with 5% single stock limit
+2026-03-28 21:11,TSM,BUY,2,326.74,653.48,1.0,Scaled down to 2 shares to comply with 5% single stock limit
+2026-03-28 21:11,WMT,BUY,7,122.89,860.23,1.0,Scaled down to 7 shares to comply with 5% single stock limit
+2026-03-28 21:11,CVX,BUY,4,211.15,844.6,1.0,Scaled down to 4 shares to comply with 5% single stock limit
+2026-03-28 21:11,NVDA,BUY,5,167.52,837.6,1.0,Scaled down to 5 shares to comply with 5% single stock limit

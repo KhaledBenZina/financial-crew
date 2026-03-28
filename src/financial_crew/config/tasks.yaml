@@ -1,0 +1,238 @@
+macro_environment_assessment:
+  description: >
+    {portfolio_context}
+
+    Analyze current global macroeconomic conditions. You must use the macro data tools
+    to gather real data on:
+    1. Interest rates: Federal funds rate, 10-year yield, yield curve shape (inverted?)
+    2. Inflation: CPI trends, PCE inflation, direction (rising/falling/stable)
+    3. Growth: GDP growth rate, unemployment, industrial production
+    4. Consumer health: Consumer sentiment, retail sales
+    5. Dollar strength: US Dollar Index trends
+
+    Then search for geopolitical news to assess current global risks (trade tensions,
+    conflicts, sanctions, elections).
+
+    Based on ALL this data, produce a comprehensive macro outlook with:
+    - Economic regime classification (expansion / contraction / transition)
+    - Interest rate outlook (rising / stable / falling)
+    - Inflation outlook with direction
+    - Regional attractiveness scores (US, Europe, Asia, Emerging Markets) on 1-10 scale
+    - Specific sector tilts (which sectors to overweight/underweight and why)
+    - Top 5 risk factors that could derail markets
+
+    Be specific and data-driven. Every claim must reference actual indicator values.
+  expected_output: >
+    A comprehensive macroeconomic assessment report in JSON format with fields:
+    economic_regime, rate_outlook, inflation_outlook, regional_scores (array of
+    region/score/rationale objects), sector_tilts (array of sector/tilt/rationale
+    objects), key_risks (array of risk descriptions), and narrative_summary (a
+    2-3 paragraph executive summary of the macro environment and its investment
+    implications).
+  agent: macro_geopolitical_analyst
+
+equity_universe_screening:
+  description: >
+    {portfolio_context}
+
+    REGULATORY CONSTRAINT — EU PRIIPs COMPLIANCE:
+    The investor is based in France (EU). US-domiciled ETFs (VWO, SPY, QQQ, IBB,
+    XLF, etc.) CANNOT be purchased due to EU PRIIPs regulation (no KID available).
+    You MUST use UCITS-equivalent ETFs instead. Common replacements:
+    - SPY/VOO → VUSA (Vanguard S&P 500 UCITS) or CSPX (iShares S&P 500 UCITS)
+    - VWO → VFEM (Vanguard EM UCITS) or EIMI (iShares EM UCITS)
+    - QQQ → EQQQ (Invesco Nasdaq 100 UCITS)
+    - IBB → IQQH (iShares Nasdaq Biotech UCITS)
+    - VEA → VEUR (Vanguard Europe UCITS) or IWDA (iShares World UCITS)
+    Individual US stocks (AAPL, MSFT, NVDA, etc.) are ALLOWED — only ETFs are restricted.
+    UCITS ETFs trade on European exchanges (London, Amsterdam, Frankfurt) with tickers
+    ending in .L (London) or .AS (Amsterdam). Use yfinance with these suffixes.
+
+    You are managing a portfolio. Your job depends on whether this is the initial
+    construction or an incremental management cycle.
+
+    PRIORITY ORDER FOR INCREMENTAL MANAGEMENT:
+    1. REVIEW existing positions first. For each current holding, check if the
+       fundamental thesis is still intact using market data and SEC filings tools.
+       If yes → HOLD or ADD. If broken → flag for SELL.
+    2. EVALUATE adding to underweight existing positions (DCA). This is the most
+       common action for a long-term portfolio.
+    3. CONSIDER new positions ONLY if there is strong conviction AND available
+       cash supports it. Do not chase trends.
+    4. FLAG positions for TRIM if they've become overweight (>5% for stocks, >15% for ETFs).
+
+    FOR INITIAL CONSTRUCTION (first run only):
+    Screen global stocks and ETFs using the macro outlook. Focus on companies with
+    strong competitive moats, consistent revenue growth, high ROIC (>15%), reasonable
+    valuation (PEG < 2), and strong balance sheets. For ETFs, focus on broad market
+    exposure with low expense ratios.
+
+    Use the market data tools to pull fundamentals and the SEC filing tools to review
+    recent annual reports for your top picks.
+
+    Produce research on 15-25 securities with ratings and 12-month price targets.
+    Clearly categorize each recommendation as: HOLD, ADD, NEW, TRIM, or SELL.
+  expected_output: >
+    A detailed equity screening report in JSON format with a 'securities' array. Each
+    security must have: ticker, name, sector, region, asset_class (stock/etf),
+    recommendation (hold/add/new/trim/sell), rating (buy/sell/hold), price_target,
+    current_price, upside_pct, thesis_summary (2-3 sentences), key_metrics (dict),
+    and risk_factors (array). Include a screening_criteria field.
+  agent: equity_research_analyst
+  context:
+    - macro_environment_assessment
+
+technical_sentiment_overlay:
+  description: >
+    {portfolio_context}
+
+    For each security rated "buy" or recommended as "add"/"new" from the equity
+    screening, perform technical analysis and sentiment assessment using your tools.
+
+    For each security:
+    1. Get technical indicators (RSI, MACD, moving averages, Bollinger Bands)
+    2. Calculate support and resistance levels
+    3. Analyze momentum (rate of change, Stochastic, ADX, volume)
+    4. Get market sentiment from recent news
+
+    Classify each security as:
+    - "act_now": Strong technical setup + positive sentiment. Good entry point.
+    - "wait": Thesis valid but price extended or momentum fading. Wait for pullback.
+    - "avoid": Technical deterioration despite fundamental case. Do not enter now.
+
+    For existing positions recommended as HOLD — still provide a technical score
+    but note they are already held (no entry timing needed, just health check).
+
+    Assign a technical_score (1-10) and sentiment_score (1-10) to each security.
+  expected_output: >
+    A technical overlay report in JSON format with a 'signals' array. Each signal
+    must have: ticker, technical_score (1-10), sentiment_score (1-10), timing_signal
+    (act_now/wait/avoid), support_level, resistance_level, momentum_indicators (dict),
+    and narrative (2-3 sentences).
+  agent: technical_sentiment_analyst
+  context:
+    - equity_universe_screening
+
+portfolio_optimization:
+  description: >
+    {portfolio_context}
+
+    Construct an optimized target portfolio using the equity research and timing signals.
+
+    Steps:
+    1. Read the current portfolio state from ChromaDB
+    2. For INITIAL construction: build full portfolio from available cash
+    3. For INCREMENTAL management: minimize turnover. Only trade when there is a clear
+       reason — DCA into underweight positions, rebalance overweight ones, or act on
+       high-conviction new ideas. DOING NOTHING IS A VALID AND OFTEN CORRECT DECISION.
+    4. Run portfolio optimization to determine target weights
+    5. Calculate risk metrics (Sharpe, VaR, max drawdown, beta)
+    6. Generate the specific trades needed (not the entire portfolio, just changes)
+
+    TRADING COSTS: Every trade costs $1 in fees. Many small trades are wasteful.
+    Batch where possible. A $50 position change minus $1 fee = 2% drag. Not worth it.
+    Minimum trade size should be meaningful relative to portfolio value.
+
+    Constraints:
+    - EU PRIIPs: NO US-domiciled ETFs (use UCITS equivalents only, e.g. VUSA not SPY)
+    - Maximum 5% in any single stock position
+    - Maximum 15% in any single ETF position
+    - Maximum 25% total in any single sector
+    - Minimum 10 positions for diversification (for full portfolio)
+    - Maintain at least 5% cash reserve
+    - Each new trade must be worth at least $100 (fees are too high for smaller trades)
+  expected_output: >
+    A portfolio optimization report in JSON format with: target_positions (array of
+    ticker/weight/shares/rationale objects), proposed_trades (array of ticker/action/
+    shares/estimated_price/estimated_cost/rationale objects — ONLY trades that change
+    the portfolio, not existing holds), risk_metrics (sharpe_ratio, var_95,
+    max_drawdown, beta, total_positions), and exposure_breakdown (sector_weights,
+    region_weights dicts).
+  agent: quantitative_risk_analyst
+  context:
+    - equity_universe_screening
+    - technical_sentiment_overlay
+
+compliance_validation:
+  description: >
+    {portfolio_context}
+
+    Review ALL proposed trades from the portfolio optimization against compliance rules.
+    This is the final gate before any trade is recorded.
+
+    For each proposed trade, validate:
+    0. EU PRIIPs compliance: REJECT any US-domiciled ETF (VWO, SPY, QQQ, IBB, XLF,
+       VOO, VTI, etc.). Only UCITS ETFs (VUSA, CSPX, VFEM, EIMI, EQQQ, IQQH, etc.)
+       are allowed. Individual US stocks are fine.
+    1. Position concentration: No single stock > 5% of portfolio, no single ETF > 15%
+    2. Sector concentration: No sector > 25% of total portfolio
+    3. Diversification: Portfolio must have at least 10 positions (after full ramp-up)
+    4. Cash reserve: After all trades + fees, cash must remain >= 5% of portfolio value
+    5. Trade fee: Deduct $1 per trade (buy or sell) from available cash
+    6. Cash sufficiency: Total cost of buys + fees must not exceed available cash
+    7. Sell validation: For sell orders, verify the position exists with sufficient shares
+    8. Minimum trade size: Each trade must be at least $100 (after fees)
+
+    For any trade that violates a rule:
+    - Reject it with a clear explanation
+    - Suggest an adjustment if possible (e.g., reduce position size to comply)
+
+    CRITICAL — AFTER VALIDATION, YOU MUST EXECUTE THESE TOOL CALLS:
+    For EACH validated trade, you MUST call the "Record Trade" tool with a JSON string
+    containing: ticker, action, shares, price, total_value, fee (always 1.0),
+    rationale, and approved_by.
+
+    Then for EACH validated trade, you MUST call the "Save Portfolio Position" tool
+    to update/create the position in ChromaDB with: ticker, shares, avg_cost,
+    current_price, current_value, sector, region.
+
+    DO NOT just output JSON. You MUST actually call the tools to persist the data.
+    If you skip the tool calls, the trades will be lost and the portfolio will not update.
+
+    If NO trades are proposed (hold-only cycle), explicitly confirm that holding is
+    the correct decision.
+  expected_output: >
+    A compliance report in JSON format with: validated_trades (array of trade objects
+    that passed all checks, each with a $1 fee included), rejected_trades (array with
+    rejection reasons), compliance_checks (array of rule/status/details), net_cash_after_trades,
+    total_fees_this_cycle, and audit_trail entry.
+  agent: compliance_execution_analyst
+  context:
+    - portfolio_optimization
+
+investment_committee_summary:
+  description: >
+    {portfolio_context}
+
+    Synthesize ALL analysis from the team into a final Investment Committee memo.
+    This is the permanent record of the decision-making process. Save it to ChromaDB.
+
+    Your memo must include:
+    1. Executive Summary: 3-5 sentence overview of this cycle's decisions
+    2. Macro Environment: Key takeaways from the macro assessment
+    3. Portfolio Changes: Every trade executed (with rationale), OR explicit statement
+       that no trades were made this cycle and why
+    4. Rejected Trades: Any trades compliance blocked, and why
+    5. Risk Assessment: Current portfolio risk metrics and how they compare to targets
+    6. Sector & Regional Exposure: Current allocation breakdown
+    7. Watchlist: Securities rated "wait" to monitor for future entry
+    8. Key Risks: Top risks to the current portfolio
+    9. Portfolio Evolution: How the portfolio has changed since inception (if not first run)
+    10. Next Review Date: Recommend when the team should reconvene
+
+    Write this as a professional, board-ready document. Cite specific numbers and tickers.
+
+    CRITICAL: After writing the memo, you MUST call the "Save IC Memo" tool with the
+    full memo text as the argument. If you do not call this tool, the memo will be lost.
+  expected_output: >
+    A professional Investment Committee memo in Markdown format with all sections
+    listed above. Comprehensive enough for any board member to understand the
+    portfolio positioning and rationale. Include specific numbers, percentages, and
+    ticker symbols throughout.
+  agent: chief_investment_officer
+  context:
+    - macro_environment_assessment
+    - equity_universe_screening
+    - technical_sentiment_overlay
+    - portfolio_optimization
+    - compliance_validation
